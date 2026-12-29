@@ -60,7 +60,7 @@ def store_price_data(conn, df):
         return
 
     df_to_store = df[['symbol', 'Date', 'Open', 'High', 'Low', 'Close', 'Volume']].copy()
-    df_to_store['Adj Close'] = df['Close']
+    df_to_store['Adj Close'] = df['Adj Close'] if 'Adj Close' in df.columns else df['Close']
     df_to_store.columns = ['symbol', 'date', 'open', 'high', 'low', 'close', 'volume', 'adj_close']
     df_to_store['date'] = pd.to_datetime(df_to_store['date']).dt.date.astype(str)
     df_to_store['updated_at'] = datetime.now(UTC).replace(microsecond=0).isoformat()

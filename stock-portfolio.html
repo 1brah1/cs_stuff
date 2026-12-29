@@ -1,9 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Stock Analysis Live Dashboard</title>
+  <title>Stock Analytics Dashboard</title>
+  <meta name="description" content="Prices for five tech stocks from yfinance, stored in SQLite and served by a Flask API.">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -35,7 +36,7 @@
     }
 
     .container {
-      width: min(1320px, 96vw);
+      max-width: 1320px;
       margin: 0 auto;
     }
 
@@ -156,6 +157,7 @@
       min-height: 340px;
     }
 
+    .hero > *, .chart-card { min-width: 0; }
     .chart-card.wide { grid-column: 1 / -1; }
     .chart-card h2 { margin: 0 0 10px; font-size: 16px; }
 
@@ -195,7 +197,7 @@
 
     @media (max-width: 980px) {
       .hero { grid-template-columns: 1fr; }
-      .chart-grid { grid-template-columns: 1fr; }
+      .chart-grid { grid-template-columns: minmax(0, 1fr); }
       .chart-card.wide { grid-column: auto; }
     }
   </style>
@@ -204,34 +206,38 @@
   <div class="container">
     <section class="hero">
       <div>
-        <p class="eyebrow">Stock Analysis Portfolio</p>
-        <h1>Live Dark Dashboard</h1>
-        <p>GitHub Pages frontend connected to your hosted Flask API.</p>
+        <p class="eyebrow">Python · SQLite · Flask · Chart.js</p>
+        <h1>Stock Analytics Dashboard</h1>
+        <p>Daily prices for five tech stocks. An incremental ETL pulls them from yfinance into SQLite, and a Flask API serves them to this page. <a href="https://github.com/1brah1/cs_stuff/tree/main/stock_analysis_portfolio" style="color: var(--accent-2)">Source code</a></p>
       </div>
       <div class="controls">
-        <label for="apiBaseInput">Hosted API Base URL</label>
+        <label for="apiBaseInput">API URL</label>
         <input id="apiBaseInput" type="url" placeholder="https://your-service.onrender.com">
         <div class="btn-row">
-          <button id="saveApiBtn" type="button">Save API URL</button>
+          <button id="saveApiBtn" type="button">Save URL</button>
           <button id="connectBtn" class="secondary" type="button">Connect</button>
-          <button id="refreshNowBtn" class="secondary" type="button">Refresh ETL</button>
-          <a class="link-btn" href="index.html">Back To Projects</a>
+          <button id="refreshNowBtn" class="secondary" type="button">Refresh data</button>
+          <a class="link-btn" href="https://1brah1.github.io/#projects">Back to portfolio</a>
         </div>
-        <p class="status">Connection: <strong id="connectionStatus">Not connected</strong></p>
-        <p class="status">Last update: <strong id="lastUpdate">-</strong></p>
+        <p class="status">Connection: <strong id="connectionStatus">Loading</strong></p>
+        <p class="status">Data as of: <strong id="lastUpdate">-</strong></p>
       </div>
     </section>
+
+    <div id="notice" class="notice">
+      Loading prices…
+    </div>
 
     <section id="summaryCards" class="summary-grid"></section>
 
     <section class="chart-grid">
       <article class="chart-card wide">
-        <h2>Normalized Price Comparison</h2>
+        <h2>Normalized price (first day = 100)</h2>
         <canvas id="comparisonChart"></canvas>
       </article>
 
       <article class="chart-card">
-        <h2>Daily Change Percentage</h2>
+        <h2>Daily change (%)</h2>
         <div class="chart-controls">
           <label for="dailySelect">Symbol</label>
           <select id="dailySelect"></select>
@@ -240,7 +246,7 @@
       </article>
 
       <article class="chart-card">
-        <h2>Volume In Millions</h2>
+        <h2>Volume (millions)</h2>
         <div class="chart-controls">
           <label for="volumeSelect">Symbol</label>
           <select id="volumeSelect"></select>
@@ -249,7 +255,7 @@
       </article>
 
       <article class="chart-card wide">
-        <h2>Close Price With High Low Band</h2>
+        <h2>Close price with high/low band</h2>
         <div class="chart-controls">
           <label for="trendSelect">Symbol</label>
           <select id="trendSelect"></select>
@@ -257,16 +263,13 @@
         <canvas id="trendChart"></canvas>
       </article>
     </section>
-
-    <div id="notice" class="notice">
-      Enter your hosted API URL and click Connect. This page only works with a deployed backend.
-    </div>
   </div>
 
   <script>
     (function () {
       const defaultApi = "https://cs-stuff.onrender.com";
       const refreshMs = 300000;
+      const requestTimeoutMs = 90000;  // the free-tier API can take a minute to wake up
       const palette = {
         text: "#e7edf6",
         grid: "rgba(147,163,184,0.2)",
@@ -283,7 +286,9 @@
         apiBase: localStorage.getItem("stock_api_base") || defaultApi,
         symbols: [],
         seriesBySymbol: {},
-        charts: {}
+        charts: {},
+        snapshotDate: null,
+        timer: null
       };
 
       const apiInput = document.getElementById("apiBaseInput");
@@ -332,7 +337,7 @@
           throw new Error("Missing API base URL");
         }
 
-        const response = await fetch(base + path, options);
+        const response = await fetch(base + path, { signal: AbortSignal.timeout(requestTimeoutMs), ...options });
         if (!response.ok) {
           throw new Error("HTTP " + response.status + " from " + path);
         }
@@ -341,6 +346,7 @@
 
       function updateSelectOptions() {
         Object.values(selects).forEach((select) => {
+          const previous = select.value;
           select.innerHTML = "";
           state.symbols.forEach((symbol) => {
             const option = document.createElement("option");
@@ -348,6 +354,7 @@
             option.textContent = symbol;
             select.appendChild(option);
           });
+          if (state.symbols.includes(previous)) select.value = previous;
         });
       }
 
@@ -480,6 +487,30 @@
         });
       }
 
+      function render(symbols, series, summary) {
+        state.symbols = symbols;
+        state.seriesBySymbol = {};
+        series.forEach((row) => {
+          state.seriesBySymbol[row.symbol] = row;
+        });
+
+        updateSelectOptions();
+        renderSummary(summary);
+        buildComparisonChart();
+        buildDailyChart(selects.daily.value);
+        buildVolumeChart(selects.volume.value);
+        buildTrendChart(selects.trend.value);
+      }
+
+      async function loadSnapshot() {
+        const response = await fetch("stock-snapshot.json");
+        if (!response.ok) return;
+        const snapshot = await response.json();
+        render(snapshot.symbols, snapshot.series, snapshot.summary);
+        state.snapshotDate = snapshot.as_of;
+        lastUpdateNode.textContent = snapshot.as_of;
+      }
+
       async function loadAndRender() {
         const [seriesRes, summaryRes, healthRes] = await Promise.all([
           fetchJson("/api/timeseries"),
@@ -487,63 +518,50 @@
           fetchJson("/api/health")
         ]);
 
-        state.symbols = seriesRes.symbols || [];
-        state.seriesBySymbol = {};
-        (seriesRes.series || []).forEach((row) => {
-          state.seriesBySymbol[row.symbol] = row;
-        });
+        const series = seriesRes.series || [];
+        if (!series.length) {
+          throw new Error("the API has no prices yet");
+        }
 
-        updateSelectOptions();
-        renderSummary(summaryRes.summary || []);
-
-        const dailySymbol = selects.daily.value || state.symbols[0];
-        const volumeSymbol = selects.volume.value || state.symbols[0];
-        const trendSymbol = selects.trend.value || state.symbols[0];
-
-        if (dailySymbol) selects.daily.value = dailySymbol;
-        if (volumeSymbol) selects.volume.value = volumeSymbol;
-        if (trendSymbol) selects.trend.value = trendSymbol;
-
-        buildComparisonChart();
-        buildDailyChart(dailySymbol);
-        buildVolumeChart(volumeSymbol);
-        buildTrendChart(trendSymbol);
-
-        setStatus(healthRes.last_error ? "Backend Error" : (healthRes.is_running ? "Refreshing" : "Connected"));
+        render(series.map((row) => row.symbol), series, summaryRes.summary || []);
+        setStatus("Live");
         lastUpdateNode.textContent = healthRes.last_db_update || healthRes.last_success || "-";
-        setNotice("Connected to hosted API. Charts are now live and auto-refreshing.", false);
+        setNotice("Showing live data from the API. It refreshes every 5 minutes.", false);
+      }
+
+      function showOffline(err) {
+        console.warn("Stock API unavailable:", err);
+        if (state.snapshotDate) {
+          setStatus("Snapshot");
+          setNotice("The live API isn't answering right now, so these charts show saved prices up to " + state.snapshotDate + ". The page will keep trying.", false);
+        } else {
+          setStatus("Not connected");
+          setNotice("Could not reach the API: " + err.message, true);
+        }
       }
 
       async function connectAndStart() {
-        try {
-          setStatus("Connecting");
-          await loadAndRender();
-        } catch (err) {
-          setStatus("Not connected");
-          setNotice("Could not connect to API: " + err.message + ". Check URL and CORS_ORIGINS on backend.", true);
-          return;
+        clearInterval(state.timer);
+        setStatus("Connecting");
+        if (state.snapshotDate) {
+          setNotice("Showing saved prices up to " + state.snapshotDate + " while the live API wakes up. That can take a minute on the free tier.", false);
         }
 
-        setInterval(async () => {
-          try {
-            await loadAndRender();
-          } catch (err) {
-            setStatus("Connection lost");
-            setNotice("Live refresh failed: " + err.message, true);
-          }
-        }, refreshMs);
+        const update = () => loadAndRender().catch(showOffline);
+        state.timer = setInterval(update, refreshMs);
+        await update();
       }
 
       document.getElementById("saveApiBtn").addEventListener("click", function () {
         state.apiBase = normalizeBase(apiInput.value);
         localStorage.setItem("stock_api_base", state.apiBase);
-        setNotice("API URL saved locally in your browser.", false);
+        setNotice("API URL saved in this browser.", false);
       });
 
       document.getElementById("connectBtn").addEventListener("click", async function () {
         state.apiBase = normalizeBase(apiInput.value);
         if (!state.apiBase) {
-          setNotice("Enter your hosted API URL first.", true);
+          setNotice("Enter an API URL first.", true);
           return;
         }
         localStorage.setItem("stock_api_base", state.apiBase);
@@ -553,8 +571,8 @@
       document.getElementById("refreshNowBtn").addEventListener("click", async function () {
         try {
           await fetchJson("/api/refresh", { method: "POST" });
-          setNotice("Manual ETL refresh requested.", false);
-          setTimeout(loadAndRender, 1500);
+          setNotice("Asked the API to fetch new prices.", false);
+          setTimeout(() => loadAndRender().catch(showOffline), 1500);
         } catch (err) {
           setNotice("Refresh request failed: " + err.message, true);
         }
@@ -564,9 +582,7 @@
       selects.volume.addEventListener("change", (e) => buildVolumeChart(e.target.value));
       selects.trend.addEventListener("change", (e) => buildTrendChart(e.target.value));
 
-      if (state.apiBase) {
-        connectAndStart();
-      }
+      loadSnapshot().catch(() => {}).then(connectAndStart);
     })();
   </script>
 </body>

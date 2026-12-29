@@ -1,132 +1,60 @@
-## Stock Analysis Portfolio
+# Stock analytics dashboard
 
-Incremental ETL pipeline for stock data with:
+Daily prices for AAPL, MSFT, GOOGL, AMZN and META. An ETL job pulls them from yfinance into SQLite, a Flask API serves them, and Chart.js draws them.
 
-1. SQLite upsert-based storage
-2. Dark-themed static chart exports
-3. Dark live dashboard with auto-refreshing charts
+[Live page](https://1brah1.github.io/cs_stuff/stock-portfolio.html)
 
-## Quick Start
+```text
+yfinance  -->  data_collector.py  -->  SQLite  -->  app.py (Flask)  -->  Chart.js page
+```
 
-Install dependencies:
+- **Incremental ETL:** a new database loads six months of prices once. After that, each run fetches only recent days and upserts them on `(symbol, date)`, so running it again never creates duplicates.
+- **Works while the API sleeps:** the API is on a free server that shuts down when idle. The public page shows a saved snapshot first and switches to live data when the API answers.
+
+## Run it
 
 ```bash
 pip install -r requirements.txt
-```
-
-Run classic pipeline (ETL + PNG chart export):
-
-```bash
-python main.py
-```
-
-Run live dark dashboard (auto-refresh):
-
-```bash
 python run_dashboard.py
 ```
 
-Open http://localhost:5000 in your browser.
+Then open http://localhost:5000. To save the charts as PNG files instead, run `python main.py`.
 
-## What Changed
+## API
 
-1. ETL now uses incremental upserts instead of deleting existing symbol data.
-2. Schema now includes `updated_at` and `source` metadata.
-3. Dashboard serves real-time-like charts using browser polling.
-4. Static matplotlib charts are now dark-themed.
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/timeseries?symbols=AAPL,MSFT` | Prices, volume, daily change and normalized price for each symbol |
+| `GET /api/summary` | Latest close, price range and average volume |
+| `GET /api/health` | Row count, last update and last ETL error |
+| `POST /api/refresh` | Starts an ETL run |
 
-## Project Structure
+## Settings
 
-```text
-stock_analysis_portfolio/
-├── app.py                  # Flask API + dashboard server + ETL refresh loop
-├── run_dashboard.py        # Dashboard entrypoint
-├── schema.sql              # Database schema
-├── data_collector.py       # Incremental ETL collector
-├── visualize.py            # Static dark PNG visualization generator
-├── main.py                 # Classic ETL + static visualization pipeline
-├── requirements.txt        # Python dependencies
-├── templates/
-│   └── dashboard.html      # Dark dashboard page
-├── static/
-│   ├── css/dashboard.css   # Dashboard styling
-│   └── js/dashboard.js     # Chart rendering + polling logic
-└── visualizations/         # Generated PNG charts
-```
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `STOCK_REFRESH_SECONDS` | `300` | Time between ETL runs |
+| `STOCK_BACKFILL_PERIOD` | `6mo` | How much history an empty database loads |
+| `STOCK_FETCH_PERIOD` | `5d` | How far back later runs look |
+| `STOCK_FETCH_INTERVAL` | `1d` | Bar size |
+| `CORS_ORIGINS` | `*` | Sites allowed to call the API, separated by commas |
 
-## Live Dashboard API
+To track other stocks, edit `STOCKS` in `data_collector.py`.
 
-1. `GET /api/timeseries` - historical chart series for symbols
-2. `GET /api/summary` - current summary cards
-3. `GET /api/health` - ETL and refresh status
-4. `POST /api/refresh` - manual ETL trigger
+## Deploy
 
-## Configuration
+[`render.yaml`](../render.yaml) sets up the API on Render, which deploys from the `gh-pages` branch. The page itself is [`stock-portfolio.html`](../stock-portfolio.html), served by GitHub Pages from the same branch.
 
-You can tune refresh/fetch behavior with environment variables:
+To update the saved prices, run `python export_snapshot.py`. It writes `stock-snapshot.json` next to the page.
 
-1. `STOCK_REFRESH_SECONDS` (default `300`)
-2. `STOCK_FETCH_PERIOD` (default `5d`)
-3. `STOCK_FETCH_INTERVAL` (default `1d`)
+## Files
 
-Example:
+| File | Purpose |
+| --- | --- |
+| `data_collector.py`, `schema.sql` | ETL and database schema |
+| `app.py`, `wsgi.py`, `run_dashboard.py` | API, and how to start it in production or locally |
+| `templates/`, `static/` | Dashboard served by Flask |
+| `export_snapshot.py` | Writes the saved prices for the public page |
+| `main.py`, `visualize.py` | ETL plus PNG charts |
 
-```bash
-set STOCK_REFRESH_SECONDS=120
-python run_dashboard.py
-```
-
-## Deploy API + GitHub Pages Frontend
-
-This repository now supports the split deployment model:
-
-1. Host the Flask API service (Render or another Python host).
-2. Serve the public dashboard from GitHub Pages at [stock-portfolio.html](../stock-portfolio.html).
-
-### Render Deployment
-
-1. Connect the repository in Render.
-2. Use Blueprint deployment with [render.yaml](../render.yaml), or create a manual Web Service with:
-3. Root directory: [stock_analysis_portfolio](.)
-4. Build command: `pip install -r requirements.txt`
-5. Start command: `gunicorn wsgi:app --workers 1 --threads 4 --timeout 120`
-6. Set `CORS_ORIGINS=https://1brah1.github.io`
-
-After deploy, copy your hosted API URL (example: `https://stock-analysis-api.onrender.com`).
-
-### Connect Frontend
-
-1. Open [stock-portfolio.html](../stock-portfolio.html) on GitHub Pages.
-2. Paste the hosted API URL into "Hosted API Base URL".
-3. Click "Save API URL" and then "Connect".
-
-The page stores the API URL in browser local storage and starts auto-refreshing charts.
-
-## Database Notes
-
-Table: `stock_prices`
-
-Columns include price fields plus:
-
-1. `updated_at` - UTC ETL write timestamp
-2. `source` - data source label (default: `yfinance`)
-
-Primary dedupe/upsert key:
-
-1. `UNIQUE(symbol, date)`
-
-## Static Visualizations
-
-Running `python visualize.py` generates:
-
-1. `visualizations/price_trends.png`
-2. `visualizations/volume_analysis.png`
-3. `visualizations/price_comparison.png`
-4. `visualizations/daily_changes.png`
-5. `visualizations/price_range.png`
-6. `visualizations/summary_stats.png`
-
-## Important Notes
-
-1. yFinance data is delayed and should not be treated as tick-level trading data.
-2. This project is for educational and portfolio use, not financial advice.
+yfinance data can be delayed. This is a learning project, not financial advice.

@@ -19,6 +19,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "stock_data.db")
 REFRESH_SECONDS = int(os.getenv("STOCK_REFRESH_SECONDS", "300"))
 FETCH_PERIOD = os.getenv("STOCK_FETCH_PERIOD", "5d")
+BACKFILL_PERIOD = os.getenv("STOCK_BACKFILL_PERIOD", "6mo")
 FETCH_INTERVAL = os.getenv("STOCK_FETCH_INTERVAL", "1d")
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
@@ -57,14 +58,24 @@ def _normalize_symbols(raw_symbols):
     return normalized or STOCKS
 
 
+def _database_is_empty():
+    ensure_database_ready()
+    conn = create_connection(DB_PATH)
+    try:
+        return conn.execute("SELECT COUNT(*) FROM stock_prices").fetchone()[0] == 0
+    finally:
+        conn.close()
+
+
 def run_etl_once(stocks=None):
     symbols = stocks or STOCKS
     refresh_state["is_running"] = True
     try:
+        # A new database gets the full history once. After that, only recent days.
         collect_all_data(
             stocks=symbols,
             db_path=DB_PATH,
-            period=FETCH_PERIOD,
+            period=BACKFILL_PERIOD if _database_is_empty() else FETCH_PERIOD,
             interval=FETCH_INTERVAL,
         )
         refresh_state["last_success"] = datetime.now(UTC).replace(microsecond=0).isoformat()
@@ -95,8 +106,7 @@ def start_background_jobs():
             return
         background_started = True
 
-    # Warm the dataset once, then keep periodic refresh running.
-    threading.Thread(target=run_etl_once, kwargs={"stocks": STOCKS}, daemon=True).start()
+    # The loop runs the ETL straight away, then every REFRESH_SECONDS.
     start_refresh_thread()
 
 
