@@ -91,7 +91,7 @@ int main() {
         cout << "Size of HashTable: " << ht.size() << endl;
     
     } else if (caseID == 6) {
-        string name = "Part II - Testing insert of BST";
+        string name = "Part II - Testing insert of HashTable";
         cout << IDX << caseID << NAME << name << endl
              << LINE << endl;
         
@@ -104,7 +104,7 @@ int main() {
         cout << "Can insert the same element: " << boolalpha << ht.insert("MyGo!!!!!") << endl;
     
     } else if (caseID == 7) {
-        string name = "Part II - Testing exists of BST";
+        string name = "Part II - Testing exists of HashTable";
         cout << IDX << caseID << NAME << name << endl
              << LINE << endl;
         
@@ -117,7 +117,7 @@ int main() {
         cout << "\"MyGo!!!!!\" exists in the HashTable: " << boolalpha << ht.exists("MyGo!!!!!") << endl;
     
     } else if (caseID == 8) {
-        string name = "Part II - Testing remove of BST";
+        string name = "Part II - Testing remove of HashTable";
         cout << IDX << caseID << NAME << name << endl
              << LINE << endl;
         
@@ -132,7 +132,7 @@ int main() {
         cout << "\"Sumimi\" exists in the HashTable after removal: " << boolalpha << ht.exists("Sumimi") << endl;
     
     } else if (caseID == 9) {
-        string name = "Part II - Testing to_vector of BST";
+        string name = "Part II - Testing to_vector of HashTable";
         cout << IDX << caseID << NAME << name << endl
              << LINE << endl;
         
@@ -319,5 +319,5 @@ int main() {
 
     }
 
-    
+    return 0;
 }

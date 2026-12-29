@@ -1,4 +1,4 @@
-/* TODO: Implement the functions for the class Table and Table::Filter */
+// Member functions of Table and Table::Filter
 template <typename T>
 void Table::addPrimitiveColumn(string name, const T& default_value)
 {
@@ -11,10 +11,13 @@ void Table::addPrimitiveColumn(string name, const T& default_value)
     BST<T, HashTable<Entry*>>* tree= new BST<T, HashTable<Entry*>>();
     index_trees.insert(name,static_cast<BaseBST*>(tree));
     vector<Entry*> current_entries= entries.to_vector();
-    for (int i=0;i<entries.size();i++)
+    for (Entry* entry : current_entries)
     {
-        new_f->handleAddEntryToIndexTree(tree,current_entries[i]);
-        
+        // Index the entry's own value if it already has one, otherwise the default
+        BST<string, BaseField*> fields = entry->getFields();
+        BaseField** field_ptr = fields.get(name);
+        const BaseField* field = field_ptr ? *field_ptr : new_f;
+        field->handleAddEntryToIndexTree(tree,entry);
     }
 }
 
@@ -30,10 +33,13 @@ void Table::addListColumn(string name, const vector<T>& default_value)
     BST<T, HashTable<Entry*>>* tree= new BST<T, HashTable<Entry*>>();
     index_trees.insert(name,static_cast<BaseBST*>(tree));
     vector<Entry*> current_entries= entries.to_vector();
-    for (int i=0;i<entries.size();i++)
+    for (Entry* entry : current_entries)
     {
-        new_f->handleAddEntryToIndexTree(tree,current_entries[i]);
-        
+        // Index the entry's own value if it already has one, otherwise the default
+        BST<string, BaseField*> fields = entry->getFields();
+        BaseField** field_ptr = fields.get(name);
+        const BaseField* field = field_ptr ? *field_ptr : new_f;
+        field->handleAddEntryToIndexTree(tree,entry);
     }
 
 }
@@ -47,7 +53,7 @@ void Table::addEntry(const Entry& entry)
     BST<string, BaseField*> entry_fields = new_entry->getFields();
 
     std::vector<BaseField*> default_fields_vec = default_fields.getInorder();
-    for (int i = 0; i < default_fields_vec.size(); i++) 
+    for (size_t i = 0; i < default_fields_vec.size(); i++) 
     {
         BaseField* default_field = default_fields_vec[i];
         string field_name = default_field->getName();
@@ -71,122 +77,87 @@ void Table::addEntry(const Entry& entry)
 }
 
 
-
-
-
-Table::Table(const Table& other) 
+void Table::copyColumns(const Table& other)
 {
-    
     vector<BaseField*> other_defaults = other.default_fields.getInorder();
-    for (BaseField* field : other_defaults) 
-    {
-        BaseField* cloned = field->clone();
-        default_fields.insert(cloned->getName(), cloned);
-    }
-
-    for (BaseField* field : other_defaults) 
+    for (BaseField* field : other_defaults)
     {
         string col = field->getName();
-        // Use the same type as addPrimitiveColumn/addListColumn
-        BST<string, HashTable<Entry*>>* new_tree = new BST<string, HashTable<Entry*>>();
-        index_trees.insert(col, static_cast<BaseBST*>(new_tree));
-    }
+        default_fields.insert(col, field->clone());
 
-    vector<Entry*> other_entries = other.entries.to_vector();
-    for (Entry* og_entry : other_entries) 
-    {
-        Entry* new_entry = new Entry(*og_entry);
-        entries.insert(new_entry);
-
-        
-        for (BaseField* field : other_defaults)
+        // clone() keeps the key type of the index. The cloned contents point at
+        // the other table's entries, so clear them and let addEntry() refill it.
+        BaseBST** other_tree = other.index_trees.get(col);
+        if (other_tree)
         {
-            string col = field->getName();
-            BaseBST** tree_ptr = index_trees.get(col);
-            if (!tree_ptr) 
-            {
-                continue;
-            }
-            BaseField** ptr = new_entry->getFields().get(col);
-            BaseField* default_field = *default_fields.get(col);
-            default_field->handleAddEntryToIndexTree(*tree_ptr, new_entry);
-            
+            BaseBST* tree = (*other_tree)->clone();
+            tree->clear();
+            index_trees.insert(col, tree);
         }
     }
 }
 
 
-
-Table& Table::operator=(const Table& other) 
+void Table::clear()
 {
-    if (this != &other) 
+    vector<Entry*> entries_vector = entries.to_vector();
+    for (Entry* entry : entries_vector)
     {
-        vector<BaseField*> other_defaults = other.default_fields.getInorder();
-        for (BaseField* field : other_defaults) 
-        {
-            BaseField* cloned = field->clone();
-            default_fields.insert(cloned->getName(), cloned);
-        }
+        delete entry;
+    }
+    vector<BaseField*> defaults_vector = default_fields.getInorder();
+    for (BaseField* field : defaults_vector)
+    {
+        delete field;
+    }
+    vector<BaseBST*> index_vector = index_trees.getInorder();
+    for (BaseBST* tree : index_vector)
+    {
+        delete tree;
+    }
+    entries = HashTable<Entry*>();
+    default_fields.clear();
+    index_trees.clear();
+}
 
-        for (BaseField* field : other_defaults) 
-        {
-            string col = field->getName();
-            BST<string, HashTable<Entry*>>* new_tree = new BST<string, HashTable<Entry*>>();
-            index_trees.insert(col, static_cast<BaseBST*>(new_tree));
-        }
+
+Table::Table(const Table& other)
+{
+    copyColumns(other);
+    vector<Entry*> other_entries = other.entries.to_vector();
+    for (Entry* entry : other_entries)
+    {
+        addEntry(*entry);
+    }
+}
+
+
+Table& Table::operator=(const Table& other)
+{
+    if (this != &other)
+    {
+        clear();
+        copyColumns(other);
         vector<Entry*> other_entries = other.entries.to_vector();
-        for (Entry* og_entry : other_entries) 
+        for (Entry* entry : other_entries)
         {
-            Entry* new_entry = new Entry(*og_entry);
-            entries.insert(new_entry);
-
-        
-            for (BaseField* field : other_defaults)
-            {
-                string col = field->getName();
-                BaseBST** tree_ptr = index_trees.get(col);
-                if (!tree_ptr) 
-                {
-                    continue;
-                }
-                BaseField** ptr = new_entry->getFields().get(col);
-                BaseField* default_field = *default_fields.get(col);
-                default_field->handleAddEntryToIndexTree(*tree_ptr, new_entry);
-            
-            }
+            addEntry(*entry);
         }
     }
     return *this;
 }
 
 
-Table::~Table() {
-    vector<Entry*> entries_vectors = entries.to_vector();
-    for (Entry* entry : entries_vectors) 
-    {
-        delete entry;
-    }
-    vector<BaseField*> defaults_vectors = default_fields.getInorder();
-    for (BaseField* field : defaults_vectors) 
-    {
-        delete field;
-    }
-    vector<BaseBST*> index_vectors = index_trees.getInorder();
-    for (BaseBST* tree : index_vectors) 
-    {
-        delete tree;
-    }
+Table::~Table()
+{
+    clear();
 }
+
 
 template <typename T>
 Table Table::Filter<T>::operator==(const T& value) const {
     Table result;
-    vector<BaseField*> og_defaults = table->default_fields.getInorder();
-    for (BaseField* field : og_defaults) 
-    {
-        BaseField* cloned = field->clone();
-        result.default_fields.insert(cloned->getName(), cloned);
-    }
+    result.copyColumns(*table);
     BaseBST** tree_ptr = table->index_trees.get(field_name);
     if (!tree_ptr) 
     {
@@ -209,6 +180,3 @@ Table Table::Filter<T>::operator==(const T& value) const {
 
     return result;
 }
-
-
-/* Write your code below */

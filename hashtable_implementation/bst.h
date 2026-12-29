@@ -29,13 +29,13 @@ class BST : public BaseBST {
 
     private:
        
-        // TODO: Implement the function in bst.tpp
+        // Implemented in bst.tpp
         vector<V> getInorder(Node* node) const;
 
-        // TODO: Implement the function in bst.tpp
+        // Implemented in bst.tpp
         vector<V> getInorderWithUpperBound(Node* node, const K& upper_bound) const;
 
-        // TODO: Implement the function in bst.tpp
+        // Implemented in bst.tpp
         vector<V> getInorderWithLowerBound(Node* node, const K& lower_bound) const;
 
     public:

@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS stock_prices (
     close REAL,
     volume INTEGER,
     adj_close REAL,
+    updated_at TEXT,
+    source TEXT DEFAULT 'yfinance',
     UNIQUE(symbol, date)
 );
 

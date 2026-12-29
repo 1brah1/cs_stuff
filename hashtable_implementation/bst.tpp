@@ -1,5 +1,4 @@
-/* TODO: Implement the functions for the class BST */
-/* Write your code below */
+// Bounded and unbounded in-order traversals for BST
 template <typename K, typename V>
 vector<V> BST<K, V>::getInorder(Node* node) const
 {
@@ -46,9 +45,9 @@ vector<V> BST<K, V>::getInorderWithLowerBound(Node* node, const K& lower_bound) 
     {
         return x;
     }
-    vector<V> left=getInorderWithLowerBound(node->left,lower_bound);
     if (node->key>lower_bound)
     {
+        vector<V> left=getInorderWithLowerBound(node->left,lower_bound);
         x.insert(x.end(),left.begin(),left.end());
         x.push_back(node->value);
         vector<V> right=getInorderWithLowerBound(node->right,lower_bound);
@@ -56,7 +55,8 @@ vector<V> BST<K, V>::getInorderWithLowerBound(Node* node, const K& lower_bound) 
     }
     else
     {
-        x=left;
+        // This node and its left subtree are too small, but its right subtree may not be
+        x=getInorderWithLowerBound(node->right,lower_bound);
     }
     return x; 
 

@@ -1,8 +1,9 @@
 name: Deploy to GitHub Pages
 
+# GitHub Pages already publishes the gh-pages branch on every push to it.
+# This is a manual fallback. It must not run on pushes to main, because the
+# built AI reviewer app only exists on gh-pages.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -20,13 +21,15 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v4
+      with:
+        ref: gh-pages
     
     - name: Prepare deployment
       run: |
         mkdir -p _site
         # Copy main portfolio files
         cp index.html _site/
-        cp stock-portfolio.html _site/
+        cp stock-portfolio.html stock-snapshot.json _site/
         
         # Copy project directories
         cp -r bluetooth_robot_car _site/ 2>/dev/null || true

@@ -27,7 +27,7 @@ class Table {
             const Table* table;
             string field_name;
             
-            // TODO: Implementation the operator== of Table::Filter
+            // Returns the matching rows as a new table
             Table operator==(const T& value) const;
         };
 
@@ -35,24 +35,24 @@ class Table {
 
         Table() = default;
 
-        // TODO: Implement the copy constructor in table.tpp
+        // The copy constructor is implemented in table.tpp
         Table(const Table& other);
 
-        // TODO: Implement the destructor in table.tpp
+        // The destructor is implemented in table.tpp
         ~Table();
 
-        // TODO: Implement the operator= in table.tpp
+        // The operator= is implemented in table.tpp
         Table& operator=(const Table& other);
 
-        // TODO: Implement the addPrimitiveColumn function in table.tpp
+        // The addPrimitiveColumn function is implemented in table.tpp
         template <typename T>
         void addPrimitiveColumn(string name, const T& default_value);
 
-        // TODO: Implement the addListColumn function in table.tpp
+        // The addListColumn function is implemented in table.tpp
         template <typename T>
         void addListColumn(string name, const vector<T>& default_vec);
         
-        // TODO: Implement the addEntry function in table.tpp
+        // The addEntry function is implemented in table.tpp
         void addEntry(const Entry& entry);
 
         friend ostream& operator<<(ostream& os, const Table& table) {
@@ -69,7 +69,24 @@ class Table {
 
     private:
 
-         // Print function for the Table
+        // Copies the columns and creates an empty index for each one
+        void copyColumns(const Table& other);
+
+        // Frees all the entries, columns and indexes
+        void clear();
+
+        // Returns the pa3_id of an entry, or the column default if it has none
+        int getId(const Entry* entry) const {
+            BST<string, BaseField*> fields = entry->getFields();
+            BaseField** field_ptr = fields.get("pa3_id");
+            PrimitiveField<int>* id = field_ptr ? dynamic_cast<PrimitiveField<int>*>(*field_ptr) : nullptr;
+            if (!id) {
+                id = dynamic_cast<PrimitiveField<int>*>(*default_fields.get("pa3_id"));
+            }
+            return id->getValue();
+        }
+
+        // Print function for the Table
         void print(ostream& os) const {
 
             if (entries.size() == 0) {
@@ -82,11 +99,10 @@ class Table {
             // Test if "pa3_id" exist, if yes then sort it to unify grading output
             BaseField** pa3_id_ptr = default_fields.get("pa3_id");
             if (pa3_id_ptr && dynamic_cast<PrimitiveField<int>*>(*pa3_id_ptr)) {
-                [](vector<Entry*>& vec) {
+                [this](vector<Entry*>& vec) {
                     for (size_t i = 0; i < vec.size(); ++i) {
                         for (size_t j = 0; j < vec.size() - i - 1; ++j) {
-                            if (dynamic_cast<PrimitiveField<int>*>(*vec[j]->getFields().get("pa3_id"))->getValue()
-                            > dynamic_cast<PrimitiveField<int>*>(*vec[j + 1]->getFields().get("pa3_id"))->getValue()) {
+                            if (getId(vec[j]) > getId(vec[j + 1])) {
                                 swap(vec[j], vec[j + 1]);
                             }
                         }

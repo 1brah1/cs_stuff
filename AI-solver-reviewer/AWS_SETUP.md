@@ -3,7 +3,7 @@
 > **Deprecated.** Production hosting moved to Render + GitHub Pages. See [DEPLOYMENT.md](./DEPLOYMENT.md). This file is kept only as a historical AWS reference.
 
 ## Prerequisites
-- AWS Account (Account ID: 250025622892)
+- AWS account
 - AWS CLI installed and configured
 - SSH key pair for EC2 access
 

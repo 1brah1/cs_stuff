@@ -87,11 +87,16 @@ async def get_reviews(
     document_id: int,
     db: Session = Depends(get_db),
     # current_user = Depends(get_current_user)
+    session_id: str = Depends(get_session_id)
 ):
     """
-    Get all reviews for a document
+    Get all reviews for one of the current session's documents
     """
-    document = db.query(Document).filter(Document.id == document_id).first()
+    document = db.query(Document).filter(
+        Document.id == document_id,
+        Document.session_id == session_id,
+        Document.expires_at > datetime.utcnow()
+    ).first()
     if not document:
         raise HTTPException(status_code=404, detail="Document not found")
     
@@ -140,9 +145,3 @@ async def get_all_reviews(
         ))
     
     return result
-
-
-
-
-
-

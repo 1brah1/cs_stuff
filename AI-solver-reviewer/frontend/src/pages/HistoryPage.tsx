@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiService, Document } from '../services/api';
 import './HistoryPage.css';
+
+const limit = 20;
 
 const HistoryPage: React.FC = () => {
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -11,13 +13,7 @@ const HistoryPage: React.FC = () => {
   const [hasMore, setHasMore] = useState(true);
   const navigate = useNavigate();
 
-  const limit = 20;
-
-  useEffect(() => {
-    loadDocuments();
-  }, [page]);
-
-  const loadDocuments = async () => {
+  const loadDocuments = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
@@ -35,7 +31,11 @@ const HistoryPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [page]);
+
+  useEffect(() => {
+    loadDocuments();
+  }, [loadDocuments]);
 
   const handleDocumentClick = (documentId: number) => {
     navigate(`/review/${documentId}`);
@@ -109,9 +109,3 @@ const HistoryPage: React.FC = () => {
 };
 
 export default HistoryPage;
-
-
-
-
-
-

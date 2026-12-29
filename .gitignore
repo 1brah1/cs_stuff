@@ -10,3 +10,6 @@ AI-solver-reviewer/backend/data/
 AI-solver-reviewer/backend/uploads/
 AI-solver-reviewer/backend/*.db
 node_modules/
+_site/
+.venv/
+.claude/

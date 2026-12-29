@@ -61,7 +61,7 @@ class PrimitiveField : public BaseField {
             return new PrimitiveField<T>(*this);
         }
 
-        // TODO: Implement the function in basefield.tpp
+        // Implemented in basefield.tpp
         void handleAddEntryToIndexTree(BaseBST* index_tree, Entry* entry) const override;
 };
 
@@ -100,7 +100,7 @@ class ListField : public BaseField {
             return new ListField<T>(*this);
         }
 
-        // TODO: Implement the function in basefield.tpp
+        // Implemented in basefield.tpp
         void handleAddEntryToIndexTree(BaseBST* index_tree, Entry* entry) const override;
 
 };

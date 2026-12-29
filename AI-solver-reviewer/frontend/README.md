@@ -1,29 +1,11 @@
-# AI Document Reviewer - Frontend
+# AI Document Reviewer frontend
 
-React TypeScript frontend for the AI Document Reviewer application.
+The React and TypeScript app behind the [live page](https://1brah1.github.io/cs_stuff/ai-reviewer/).
 
-## Setup
-
-1. Install dependencies:
 ```bash
 npm install
-```
-
-2. Create `.env` file:
-```env
-REACT_APP_API_URL=http://localhost:8000
-```
-
-3. Start development server:
-```bash
+echo "REACT_APP_API_URL=http://localhost:8000" > .env
 npm start
 ```
 
-## Build for Production
-
-```bash
-npm run build
-```
-
-The build folder will contain the production-ready files for deployment to GitHub Pages.
-
+`npm run build` writes the production files to `build/`. [DEPLOYMENT.md](../DEPLOYMENT.md) explains how to publish them.

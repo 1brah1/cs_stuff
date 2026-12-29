@@ -9,6 +9,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 
+plt.style.use('dark_background')
+
 def create_connection(db_path='stock_data.db'):
     """Create database connection"""
     return sqlite3.connect(db_path)
@@ -38,11 +40,11 @@ def plot_price_trends(df, save_path='visualizations/price_trends.png'):
     for idx, symbol in enumerate(sorted(symbols)):
         symbol_data = df[df['symbol'] == symbol].sort_values('date')
         ax = axes[idx]
-        
-        ax.plot(symbol_data['date'], symbol_data['close'], 
-               label='Close Price', linewidth=2, color='steelblue')
+
+        ax.plot(symbol_data['date'], symbol_data['close'],
+               label='Close Price', linewidth=2, color='deepskyblue')
         ax.fill_between(symbol_data['date'], symbol_data['low'], symbol_data['high'],
-                        alpha=0.2, color='steelblue', label='High-Low Range')
+                        alpha=0.25, color='deepskyblue', label='High-Low Range')
         
         ax.set_title(f'{symbol} - Stock Price Trend', fontsize=14, fontweight='bold')
         ax.set_xlabel('Date', fontsize=11)
@@ -67,9 +69,9 @@ def plot_volume_analysis(df, save_path='visualizations/volume_analysis.png'):
     for idx, symbol in enumerate(sorted(symbols)):
         symbol_data = df[df['symbol'] == symbol].sort_values('date')
         ax = axes[idx]
-        
-        ax.bar(symbol_data['date'], symbol_data['volume'] / 1e6, 
-              color='coral', alpha=0.7, width=1)
+
+        ax.bar(symbol_data['date'], symbol_data['volume'] / 1e6,
+               color='orange', alpha=0.75, width=1)
         
         ax.set_title(f'{symbol} - Trading Volume', fontsize=14, fontweight='bold')
         ax.set_xlabel('Date', fontsize=11)
@@ -125,7 +127,7 @@ def plot_daily_changes(df, save_path='visualizations/daily_changes.png'):
         
         ax.bar(symbol_data['date'], symbol_data['daily_change_pct'], 
               color=colors, alpha=0.7, width=1)
-        ax.axhline(y=0, color='black', linestyle='-', linewidth=0.5)
+        ax.axhline(y=0, color='white', linestyle='-', linewidth=0.7, alpha=0.75)
         
         ax.set_title(f'{symbol} - Daily Price Changes (%)', fontsize=14, fontweight='bold')
         ax.set_xlabel('Date', fontsize=11)
@@ -184,7 +186,7 @@ def plot_summary_statistics(df, save_path='visualizations/summary_stats.png'):
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
     
     # Current prices
-    axes[0, 0].bar(summary_df['Symbol'], summary_df['Current Price'], color='steelblue')
+    axes[0, 0].bar(summary_df['Symbol'], summary_df['Current Price'], color='deepskyblue')
     axes[0, 0].set_title('Current Stock Prices', fontweight='bold')
     axes[0, 0].set_ylabel('Price ($)')
     axes[0, 0].grid(True, alpha=0.3, axis='y')
@@ -192,7 +194,7 @@ def plot_summary_statistics(df, save_path='visualizations/summary_stats.png'):
     # Price range
     x_pos = np.arange(len(summary_df))
     axes[0, 1].bar(x_pos, summary_df['Max Price'] - summary_df['Min Price'], 
-                  color='coral', alpha=0.7)
+                  color='orange', alpha=0.8)
     axes[0, 1].set_xticks(x_pos)
     axes[0, 1].set_xticklabels(summary_df['Symbol'])
     axes[0, 1].set_title('Price Range (Max - Min)', fontweight='bold')

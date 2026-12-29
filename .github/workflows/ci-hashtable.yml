@@ -1,0 +1,20 @@
+name: Hash table CI
+
+on:
+  pull_request:
+    paths:
+      - 'hashtable_implementation/**'
+      - '.github/workflows/ci-hashtable.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'hashtable_implementation/**'
+      - '.github/workflows/ci-hashtable.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make all test
+        working-directory: hashtable_implementation

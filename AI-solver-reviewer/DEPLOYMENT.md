@@ -86,7 +86,7 @@ git push origin gh-pages
 
 **Verify**
 
-- Portfolio: [https://1brah1.github.io/cs_stuff/](https://1brah1.github.io/cs_stuff/)
+- Portfolio: [https://1brah1.github.io/](https://1brah1.github.io/)
 - AI Reviewer: [https://1brah1.github.io/cs_stuff/ai-reviewer/](https://1brah1.github.io/cs_stuff/ai-reviewer/)
 
 Leave the existing **stock-analysis-api** Render service on `gh-pages` alone (`srv-d8dsn3po3t8c73esgrdg`).
@@ -100,7 +100,7 @@ Leave the existing **stock-analysis-api** Render service on `gh-pages` alone (`s
 | AI reviewer backend | `main` | `AI-solver-reviewer/backend/` |
 | AI reviewer frontend source | `main` | `AI-solver-reviewer/frontend/` |
 | Published static site | `gh-pages` | `ai-reviewer/` |
-| Stock API | `gh-pages` | `stock_analysis_portfolio/` |
+| Stock API | `gh-pages` (source also on `main`) | `stock_analysis_portfolio/` |
 
 ---
 

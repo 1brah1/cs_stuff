@@ -73,7 +73,7 @@ async def upload_document(
                 detail=f"Error reading PDF: {str(e)}"
             )
     else:
-        content = contents.decode("utf-8")
+        content = contents.decode("utf-8", errors="replace")
     
     # Create document record with session tracking and expiration
     db_document = Document(
@@ -129,12 +129,17 @@ async def get_documents(
 @router.get("/{document_id}", response_model=DocumentDetailResponse)
 async def get_document(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    session_id: str = Depends(get_session_id)
 ):
     """
-    Get a specific document by ID
+    Get one of the current session's documents by ID
     """
-    document = db.query(Document).filter(Document.id == document_id).first()
+    document = db.query(Document).filter(
+        Document.id == document_id,
+        Document.session_id == session_id,
+        Document.expires_at > datetime.utcnow()
+    ).first()
     if not document:
         raise HTTPException(status_code=404, detail="Document not found")
     
@@ -154,12 +159,3 @@ async def get_document(
             "created_at": r.created_at.isoformat()
         } for r in reviews]
     )
-
-
-
-
-
-
-
-
-

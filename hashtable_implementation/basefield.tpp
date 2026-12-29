@@ -1,4 +1,4 @@
-/* TODO: Implement the functions for the subclasses of BaseField */
+// Index updates for the subclasses of BaseField
 template <typename T>
 void PrimitiveField<T>::handleAddEntryToIndexTree(BaseBST* index_tree, Entry* entry) const
 {
@@ -34,19 +34,14 @@ void ListField<T>::handleAddEntryToIndexTree(BaseBST* index_tree, Entry* entry) 
     {
         HashTable<Entry*>* entries=tree->get(item);
         if (entries)
-    {
-        entries->insert(entry);
+        {
+            entries->insert(entry);
+        }
+        else
+        {
+            HashTable<Entry*> new_entry;
+            new_entry.insert(entry);
+            tree->insert(item,new_entry);
+        }
     }
-    else
-    {
-        HashTable<Entry*> new_entry;
-        new_entry.insert(entry);
-        tree->insert(item,new_entry);
-    }
-
-    }
-
-
-
 }
-/* Write your code below */

@@ -1,56 +1,18 @@
-# Quick Setup Guide - Generate Stock Portfolio Visualizations
+# Generate the PNG charts
 
-## Using Your Conda Environment
-
-Since you have miniconda with the packages already installed:
-
-1. **Open Anaconda Prompt** (or activate your conda environment)
-
-2. **Navigate to the project directory**:
-   ```bash
-   cd cs_stuff/stock_analysis_portfolio
-   ```
-
-3. **Run the visualization script**:
-   ```bash
-   python run_visualizations.py
-   ```
-   
-   Or use the main script directly:
-   ```bash
-   python main.py
-   ```
-
-4. **After images are generated, commit them to git**:
-   ```bash
-   cd ../..  # Go back to CODE directory
-   git add cs_stuff/stock_analysis_portfolio/visualizations/*.png
-   git commit -m "Add generated stock portfolio visualizations"
-   git push
-   ```
-
-## What Gets Generated
-
-The script will create 6 visualization images in the `visualizations/` folder:
-- `price_trends.png` - Individual stock price charts
-- `volume_analysis.png` - Trading volume analysis
-- `price_comparison.png` - Normalized price comparison
-- `daily_changes.png` - Daily price changes
-- `price_range.png` - High-low price ranges
-- `summary_stats.png` - Summary statistics dashboard
-
-## Troubleshooting
-
-If you get import errors, make sure your conda environment is activated and has the packages:
 ```bash
-conda activate base  # or your environment name
-conda list | grep -E "yfinance|pandas|matplotlib|numpy"
+cd stock_analysis_portfolio
+pip install -r requirements.txt
+python main.py
 ```
 
-If packages are missing:
-```bash
-conda install yfinance pandas matplotlib numpy
-```
+This writes six charts to `visualizations/`:
 
+- `price_trends.png`: price and high/low range for each stock
+- `volume_analysis.png`: trading volume
+- `price_comparison.png`: all stocks, starting at 100
+- `daily_changes.png`: daily change in percent
+- `price_range.png`: high/low range with the closing price
+- `summary_stats.png`: current prices, ranges and volumes
 
-
+On Windows with Miniconda, `generate_and_commit.bat` activates the base environment and runs the same script. It doesn't commit anything, only prints the Git commands to use.

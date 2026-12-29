@@ -1,7 +1,7 @@
 // Configuration
 const API_BASE_URL = window.location.hostname === 'localhost'
     ? 'http://localhost:8000/api/v1'
-    : 'http://13.211.53.117:8000/api/v1';
+    : 'https://cs-stuff-1.onrender.com/api/v1';
 
 // State
 let sessionId = null;
@@ -91,6 +91,7 @@ async function uploadFiles() {
 
             const response = await fetch(`${API_BASE_URL}/documents/upload`, {
                 method: 'POST',
+                headers: { 'X-Session-Id': sessionId },
                 body: formData
             });
 

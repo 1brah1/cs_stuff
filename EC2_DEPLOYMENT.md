@@ -1,5 +1,7 @@
 # EC2 Deployment Guide
 
+> **Old setup.** The AI Document Reviewer now runs on Render and GitHub Pages. See [DEPLOYMENT.md](AI-solver-reviewer/DEPLOYMENT.md).
+
 ## Backend Setup
 
 ### Prerequisites
@@ -109,7 +111,7 @@ tmux attach -t ai-backend
 
 1. **Copy frontend files** (from local PowerShell):
 ```powershell
-scp -i "C:\Users\ibrah\OneDrive\Documents\Gaylord.pem" -r AI-solver-reviewer\frontend-simple ubuntu@13.211.53.117:~/ai-reviewer/
+scp -i "path/to/your-key.pem" -r AI-solver-reviewer\frontend-simple ubuntu@<YOUR_EC2_IP>:~/ai-reviewer/
 ```
 
 2. **On EC2, start server:**
@@ -118,7 +120,7 @@ cd ~/ai-reviewer/frontend-simple
 python3 -m http.server 8080
 ```
 
-Access at: `http://13.211.53.117:8080`
+Access at: `http://<YOUR_EC2_IP>:8080`
 
 ### Option 2: Nginx (Recommended for Production)
 
@@ -142,7 +144,7 @@ Add this content:
 ```nginx
 server {
     listen 80;
-    server_name 13.211.53.117;
+    server_name <YOUR_EC2_IP>;
 
     root /var/www/ai-reviewer;
     index index.html;
@@ -168,7 +170,7 @@ sudo nginx -t
 sudo systemctl restart nginx
 ```
 
-Access at: `http://13.211.53.117`
+Access at: `http://<YOUR_EC2_IP>`
 
 ---
 
@@ -186,15 +188,15 @@ Make sure your EC2 security group allows:
 
 1. **Test backend:**
 ```bash
-curl http://13.211.53.117:8000/health
+curl http://<YOUR_EC2_IP>:8000/health
 ```
 
 2. **Test API docs:**
-Open: `http://13.211.53.117:8000/docs`
+Open: `http://<YOUR_EC2_IP>:8000/docs`
 
 3. **Test frontend:**
-- Python Server: `http://13.211.53.117:8080`
-- Nginx: `http://13.211.53.117`
+- Python Server: `http://<YOUR_EC2_IP>:8080`
+- Nginx: `http://<YOUR_EC2_IP>`
 
 ---
 

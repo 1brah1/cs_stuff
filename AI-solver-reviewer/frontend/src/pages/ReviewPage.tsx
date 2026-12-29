@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiService, Review } from '../services/api';
 import './ReviewPage.css';
@@ -12,11 +12,7 @@ const ReviewPage: React.FC = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadReviews();
-  }, [documentId]);
-
-  const loadReviews = async () => {
+  const loadReviews = useCallback(async () => {
     if (!documentId) return;
 
     setIsLoading(true);
@@ -31,7 +27,11 @@ const ReviewPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [documentId]);
+
+  useEffect(() => {
+    loadReviews();
+  }, [loadReviews]);
 
   const handleGenerateReview = async () => {
     if (!documentId) return;
@@ -106,9 +106,3 @@ const ReviewPage: React.FC = () => {
 };
 
 export default ReviewPage;
-
-
-
-
-
-

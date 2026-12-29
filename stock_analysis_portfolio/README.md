@@ -1,126 +1,60 @@
+# Stock analytics dashboard
 
-### Quick Start - Run Complete Pipeline
+Daily prices for AAPL, MSFT, GOOGL, AMZN and META. An ETL job pulls them from yfinance into SQLite, a Flask API serves them, and Chart.js draws them.
 
-**If using standard Python:**
+[Live page](https://1brah1.github.io/cs_stuff/stock-portfolio.html)
+
+```text
+yfinance  -->  data_collector.py  -->  SQLite  -->  app.py (Flask)  -->  Chart.js page
+```
+
+- **Incremental ETL:** a new database loads six months of prices once. After that, each run fetches only recent days and upserts them on `(symbol, date)`, so running it again never creates duplicates.
+- **Works while the API sleeps:** the API is on a free server that shuts down when idle. The public page shows a saved snapshot first and switches to live data when the API answers.
+
+## Run it
+
 ```bash
-python main.py
+pip install -r requirements.txt
+python run_dashboard.py
 ```
 
-This will:
-1. Collect stock data from yFinance
-2. Store it in SQLite database
-3. Generate all visualizations
+Then open http://localhost:5000. To save the charts as PNG files instead, run `python main.py`.
 
-### Individual Module Usage
+## API
 
-#### 1. Collect Stock Data
-```bash
-python data_collector.py
-```
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/timeseries?symbols=AAPL,MSFT` | Prices, volume, daily change and normalized price for each symbol |
+| `GET /api/summary` | Latest close, price range and average volume |
+| `GET /api/health` | Row count, last update and last ETL error |
+| `POST /api/refresh` | Starts an ETL run |
 
-#### 2. Create Visualizations
-```bash
-python visualize.py
-```
+## Settings
 
-## 📁 Project Structure
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `STOCK_REFRESH_SECONDS` | `300` | Time between ETL runs |
+| `STOCK_BACKFILL_PERIOD` | `6mo` | How much history an empty database loads |
+| `STOCK_FETCH_PERIOD` | `5d` | How far back later runs look |
+| `STOCK_FETCH_INTERVAL` | `1d` | Bar size |
+| `CORS_ORIGINS` | `*` | Sites allowed to call the API, separated by commas |
 
-```
-stock_analysis_portfolio/
-│
-├── schema.sql              # Database schema
-├── data_collector.py      # Data collection module
-├── visualize.py           # Visualization module
-├── main.py                # Main pipeline script
-├── requirements.txt       # Python dependencies
-├── README.md              # This file
-│
-├── stock_data.db          # SQLite database (created automatically)
-└── visualizations/        # Generated charts (created automatically)
-    ├── price_trends.png
-    ├── volume_analysis.png
-    ├── price_comparison.png
-    ├── daily_changes.png
-    ├── price_range.png
-    └── summary_stats.png
-```
+To track other stocks, edit `STOCKS` in `data_collector.py`.
 
-## 📊 Database Schema
+## Deploy
 
-The SQLite database contains one simple table:
+[`render.yaml`](../render.yaml) sets up the API on Render, which deploys from the `gh-pages` branch. The page itself is [`stock-portfolio.html`](../stock-portfolio.html), served by GitHub Pages from the same branch.
 
-- **stock_prices**: Daily price data (symbol, date, open, high, low, close, volume, adj_close)
+To update the saved prices, run `python export_snapshot.py`. It writes `stock-snapshot.json` next to the page.
 
-## 🔍 Sample SQL Queries
+## Files
 
-### View all data for a specific stock
-```sql
-SELECT * FROM stock_prices 
-WHERE symbol = 'AAPL' 
-ORDER BY date DESC;
-```
+| File | Purpose |
+| --- | --- |
+| `data_collector.py`, `schema.sql` | ETL and database schema |
+| `app.py`, `wsgi.py`, `run_dashboard.py` | API, and how to start it in production or locally |
+| `templates/`, `static/` | Dashboard served by Flask |
+| `export_snapshot.py` | Writes the saved prices for the public page |
+| `main.py`, `visualize.py` | ETL plus PNG charts |
 
-### Get latest prices for all stocks
-```sql
-SELECT symbol, date, close, volume 
-FROM stock_prices 
-WHERE date = (SELECT MAX(date) FROM stock_prices)
-ORDER BY symbol;
-```
-
-### Find highest and lowest prices
-```sql
-SELECT 
-    symbol,
-    MIN(low) as min_price,
-    MAX(high) as max_price,
-    AVG(close) as avg_price
-FROM stock_prices
-GROUP BY symbol;
-```
-
-## 📈 Visualizations
-
-All visualizations are saved in the `visualizations/` folder:
-
-1. **price_trends.png**: Individual stock price charts with high-low ranges
-2. **volume_analysis.png**: Trading volume bars for each stock
-3. **price_comparison.png**: Normalized price comparison (all stocks start at 100)
-4. **daily_changes.png**: Daily percentage changes (green = up, red = down)
-5. **price_range.png**: High-low ranges with close price lines
-6. **summary_stats.png**: Four-panel summary with current prices, ranges, volumes
-
-## 🔧 Customization
-
-### Add More Stocks
-Edit `STOCKS` list in `data_collector.py`:
-```python
-STOCKS = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'TSLA', 'NVDA']
-```
-
-### Change Data Period
-Modify the period parameter in `data_collector.py`:
-```python
-fetch_stock_data(symbol, period='2y')  # 2 years of data
-```
-
-### Customize Visualizations
-Edit `visualize.py` to modify chart styles, colors, or add new visualizations.
-
-## ⚠️ Important Notes
-
-- **Rate Limiting**: The script includes basic error handling for API calls
-- **Data Freshness**: Stock data is fetched in real-time from yFinance
-- **Disclaimer**: This is for educational purposes only, not financial advice
-
-## 📚 Dependencies
-
-- `yfinance`: Stock data fetching
-- `pandas`: Data manipulation
-- `numpy`: Numerical operations
-- `matplotlib`: Data visualization
-- `sqlite3`: Database (built-in Python module)
-
-## 🤝 Contributing
-
-Feel free to fork this project and add your own visualizations!
+yfinance data can be delayed. This is a learning project, not financial advice.

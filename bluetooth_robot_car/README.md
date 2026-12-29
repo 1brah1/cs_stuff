@@ -1,53 +1,61 @@
-# Bluetooth Robot Car (Arduino + Android Native)
+# Bluetooth robot car
 
-This project contains:
-- Arduino firmware for a Bluetooth-controlled robot car (HC-05/HC-06 SPP).
-- React Native app (JS/TS) using `react-native-bluetooth-classic` for Bluetooth Classic.
+A two-motor car that you drive from an Android phone. The phone sends short text commands over Bluetooth Classic, and an Arduino turns them into motor speeds through an L298N driver.
 
-## Folder Structure
-- `arduino/RobotCar.ino`: Arduino sketch using `Arduino.h` for motor control via L298N (or compatible) and Bluetooth command parsing via Serial.
-- `react_native/RobotCarRN/`: React Native CLI app for Bluetooth Classic control of the car.
+[Project page](https://1brah1.github.io/cs_stuff/bluetooth_robot_car/website/index.html)
 
-## Arduino
-### Hardware
-- Bluetooth module: HC-05 (default baud 9600).
-- Motor driver: L298N (2 DC motors).
-- Example pin mapping (edit as needed in code):
-  - ENA: 5 (PWM), IN1: 8, IN2: 9
-  - ENB: 6 (PWM), IN3: 10, IN4: 11
-  - Power: Match your driver & motor specs; provide separate supply for motors; common GND with Arduino.
-
-### Commands (sent over Bluetooth/Serial)
-- `F<speed>`: forward (speed 0-255), e.g. `F150`
-- `B<speed>`: backward
-- `L<speed>`: turn left (left motor slower)
-- `R<speed>`: turn right (right motor slower)
-- `S`: stop
-- `V<speed>`: set base speed without movement, e.g. `V180`
-- All commands end with newline `\n`
-
-### Upload
-1. Open `arduino/RobotCar.ino` in Arduino IDE.
-2. Select your board and port.
-3. Upload.
-4. Pair the HC-05 with your phone (PIN: 1234 or 0000).
-
-## React Native App
-Path: `react_native/RobotCarRN/`
-
-### Prereqs
-- Node.js LTS, JDK 17, Android SDK, device/emulator with Bluetooth Classic.
-- Initialize native folders with RN CLI:
-  - If you prefer a fresh init: `npx react-native init RobotCarRN --version 0.74.3`
-  - Copy the contents of `react_native/RobotCarRN` `src/`, `package.json`, `index.js`, `app.json`, `babel.config.js`, `tsconfig.json` into your project (or use this provided scaffold and run install).
-- Install deps:
-  - `npm install` or `yarn`
-  - `npx pod-install` (on macOS for iOS)
-  - `npm i react-native-bluetooth-classic @react-native-community/slider`
-
-### Android Permissions
-Add to your RN Android `AndroidManifest.xml`:
+```text
+React Native app  --Bluetooth-->  HC-05 / HC-06  --serial-->  Arduino  --PWM-->  L298N  -->  2 motors
 ```
+
+## Commands
+
+Each command ends with a newline. Speeds go from 0 to 255.
+
+| Command | Action |
+| --- | --- |
+| `F150` | Drive forward |
+| `B150` | Drive backward |
+| `L150` | Turn left (the left motor runs at a third of the speed) |
+| `R150` | Turn right (the right motor runs at a third of the speed) |
+| `S` | Stop |
+| `V180` | Set the default speed, used when a command has no number |
+
+## Wiring
+
+| L298N pin | Arduino pin |
+| --- | --- |
+| ENA (PWM) | 5 |
+| IN1, IN2 | 8, 9 |
+| ENB (PWM) | 6 |
+| IN3, IN4 | 10, 11 |
+
+- Connect the Bluetooth module's TX to the Arduino's RX, and its RX to the Arduino's TX. The module's RX pin expects 3.3 V, so use a voltage divider on a 5 V board.
+- Give the motors their own supply, and join its ground to the Arduino's ground.
+
+## Flash the Arduino
+
+1. Unplug the Bluetooth module from RX and TX, because it shares the serial port used for uploading.
+2. Open [`arduino/RobotCar.ino`](arduino/RobotCar.ino) in the Arduino IDE, pick your board and port, and upload.
+3. Reconnect the module and pair it with your phone. The PIN is usually `1234` or `0000`.
+
+## Run the app
+
+You need Node.js, JDK 17, the Android SDK and a real Android phone.
+
+This repo has the app's source but not the generated `android/` folder, so create a project first and copy the source in:
+
+```bash
+npx react-native init RobotCarRN --version 0.74.3
+# copy everything from react_native/RobotCarRN into the new project, then:
+cd RobotCarRN
+npm install
+npm run android
+```
+
+Add these permissions to `android/app/src/main/AndroidManifest.xml`:
+
+```xml
 <uses-permission android:name="android.permission.BLUETOOTH" />
 <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
 <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -55,17 +63,11 @@ Add to your RN Android `AndroidManifest.xml`:
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 ```
-For Android 12+, request `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` at runtime (the app does this).
 
-### Run
-1. Ensure your device is paired with `HC-05` in system settings.
-2. From `react_native/RobotCarRN/`:
-   - `npm run android` (or `yarn android`) on a physical device with Bluetooth.
-   - Press "Connect" and control the car like the native app.
+Tap **Connect** in the app. It looks for a paired device named `HC-05`, `HC-06` or `BT-CAR`. To use another name, edit `PREFERRED_NAMES` in [`App.tsx`](react_native/RobotCarRN/src/App.tsx).
 
-## Notes
-- The Android app connects to the first bonded device named `HC-05` or `HC-06`. Adjust code to target a specific MAC if needed.
-- Ensure permissions are granted (Bluetooth, location scanning depending on Android version).
-- For SDK 31+, the app requests `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN`.
+## Files
 
-
+- `arduino/RobotCar.ino`: motor control and command parsing
+- `react_native/RobotCarRN/`: the phone app
+- `website/`: the project page

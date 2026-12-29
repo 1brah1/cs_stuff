@@ -1,12 +1,12 @@
 # Contributing to AI Document Reviewer
 
-Thank you for your interest in contributing! This document provides guidelines and instructions for contributing to the project.
+How to set up the project, run the tests and send a change.
 
 ## Development Setup
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/yourusername/ai-solver-reviewer.git`
-3. Follow the setup instructions in [SETUP.md](./SETUP.md)
+2. Clone your fork: `git clone https://github.com/<your-username>/cs_stuff.git`
+3. Open `AI-solver-reviewer/` and follow the setup instructions in [SETUP.md](./SETUP.md)
 4. Create a new branch: `git checkout -b feature/your-feature-name`
 
 ## Code Style
@@ -28,13 +28,15 @@ Thank you for your interest in contributing! This document provides guidelines a
 ### Backend Tests
 ```bash
 cd backend
-pytest
+pip install pytest
+python -m pytest tests
 ```
 
-### Frontend Tests
+### Frontend Checks
 ```bash
 cd frontend
-npm test
+npx tsc --noEmit
+npm run build
 ```
 
 ## Pull Request Process
@@ -58,9 +60,3 @@ Use clear, descriptive commit messages:
 ## Questions?
 
 Open an issue for questions or discussions about contributions.
-
-
-
-
-
-

@@ -1,4 +1,4 @@
-/* TODO: Implement the functions for the class HashTable */
+// Member functions of HashTable
 template <typename T>
 HashTable<T>::HashTable(int base_exponent, double max_load_factor)
 {
@@ -56,10 +56,14 @@ HashTable<T>& HashTable<T>::operator=(const HashTable<T>& other)
 {
     if (this!=&other)
     {
-        this->~HashTable();
-        new (this)HashTable(other);
+        // Copy first, then swap: the old nodes are freed when `temp` goes out of scope
+        HashTable<T> temp(other);
+        swap(head_node,temp.head_node);
+        swap(cur_node,temp.cur_node);
+        swap(total_size,temp.total_size);
+        swap(max_load_factor,temp.max_load_factor);
     }
-
+    return *this;
 }
 template <typename T>
 bool HashTable<T>::exists(const T& value) const
@@ -179,5 +183,3 @@ std::vector<T> HashTable<T>::to_vector() const {
     }
     return result;
 }
-
-/* Write your code below */

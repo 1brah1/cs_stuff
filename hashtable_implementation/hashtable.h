@@ -1,6 +1,7 @@
 #ifndef HASHTABLE_H
 #define HASHTABLE_H
 
+#include <algorithm>
 #include <vector>
 #include <iostream>
 #include "hash.h"
@@ -44,25 +45,25 @@ class HashTable {
         // Return the size of the hash table
         int size() const { return total_size; }
 
-        // TODO: Implement the constructor in hashtable.tpp
+        // The constructor is implemented in hashtable.tpp
         HashTable(int base_exponent = 2, double max_load_factor = 2);
 
-        // TODO: Implement the destructor in hashtable.tpp
+        // The destructor is implemented in hashtable.tpp
         ~HashTable();
 
-        // TODO: Implement the operator= in hashtable.tpp
+        // The operator= is implemented in hashtable.tpp
         HashTable& operator=(const HashTable& other);
 
-        // TODO: Implement the copy constructor in hashtable.tpp
+        // The copy constructor is implemented in hashtable.tpp
         HashTable(const HashTable& other);
 
-        // TODO: Implement the exists function in hashtable.tpp
+        // The exists function is implemented in hashtable.tpp
         bool exists(const T& value) const;
 
-        // TODO: Implement the insert function in hashtable.tpp
+        // The insert function is implemented in hashtable.tpp
         bool insert(const T& value);
 
-        // TODO: Implement the remove function in hashtable.tpp
+        // The remove function is implemented in hashtable.tpp
         bool remove(const T& value);
 
         // Return all the elements in the hash table
